@@ -75,6 +75,8 @@ def _probe_devices(elc, keyboard) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="awcc", description="Alienware Command Center for Linux")
+    from . import __version__
+    parser.add_argument("--version", action="version", version=f"awcc {__version__}")
     parser.add_argument("--hidden", action="store_true", help="start in the tray without a window")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("status", help="show thermal profile, temperatures and fans")
