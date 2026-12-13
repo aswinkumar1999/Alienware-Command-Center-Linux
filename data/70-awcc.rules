@@ -1,0 +1,11 @@
+# Alienware Command Center: let the logged-in user drive the lights,
+# thermal profile and fan boost without root.
+
+# AW-ELC chassis light controller (only that device, not other Alienware USB gear).
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="187c", ATTRS{idProduct}=="0550|0551", TAG+="uaccess"
+# Darfon per-key RGB keyboard built into the laptop (product id differs per model).
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d62", TAG+="uaccess"
+
+# Thermal profile and fan boost (kernel alienware-wmi driver): group plugdev.
+ACTION=="add|change", SUBSYSTEM=="platform-profile", RUN+="/bin/sh -c 'chgrp plugdev /sys%p/profile /sys/firmware/acpi/platform_profile; chmod g+w /sys%p/profile /sys/firmware/acpi/platform_profile'"
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="alienware_wmi", RUN+="/bin/sh -c 'chgrp plugdev /sys%p/fan*_boost; chmod g+w /sys%p/fan*_boost'"
