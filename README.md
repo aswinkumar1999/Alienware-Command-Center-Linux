@@ -1,152 +1,97 @@
 # Alienware Command Center for Linux
 
-Tray app for Alienware laptops: per-key keyboard and chassis lighting, thermal
-profiles, fan boost and fan curves, live sensors, and the BIOS settings Dell's
-Windows app exposes (charge limit, light timeouts). Unofficial; built and
-tested on an Alienware x16 R2.
+The lights, fans and thermal profiles of your Alienware laptop, on Linux.
+Unofficial, open source, built and tested on an Alienware x16 R2.
 
-![The lighting page](docs/screenshot.png)
+![Lighting page with a rotatable 3D model of the laptop](docs/lighting.png)
 
-## Will it work on my laptop?
+## Features
 
-| | Needs | Tested on |
+- **Per-key keyboard lighting**: paint single keys, or run Breathing,
+  Spectrum, Rainbow Wave and Scanner.
+- **Chassis lights**: lid logo, rear ring and touchpad, each with its own
+  colour and effect.
+- **A 3D model of your laptop**: rotate it, click a part, change its light.
+- **Thermal profiles and fans**: Quiet to Performance, manual fan boost, and a
+  fan curve you drag into shape.
+- **Automatic rules**: lights off when locked, idle or asleep, dimmer on
+  battery, a different thermal profile on battery.
+- **Scenes**: save a lighting and thermal setup, load it from the tray, a
+  keyboard shortcut or when a game starts.
+- **BIOS settings**: battery charge limit, keyboard light timeout, touchpad light.
+- **Tray icon and `awcc` command** for everything above.
+
+| Rear lights | Performance | Settings |
 | --- | --- | --- |
-| Chassis lights (logo, rear ring, touchpad) | AW-ELC controller, USB `187c:0550` or `187c:0551` | x16 R2 (`0551`) |
-| Keyboard | Darfon per-key keyboard, USB vendor `0d62` | x16 R2 (`0d62:2abe`) |
-| Thermal profiles, fans, sensors | kernel `alienware-wmi` driver with fan and sensor support (roughly Linux 6.15 or newer) | Ubuntu 26.04, kernel 7.0 |
-| Firmware settings | kernel `dell-wmi-sysman` driver | x16 R2 |
-
-Check with `lsusb | grep -E "187c|0d62"`. Other recent m16/m18/x14/x16 models
-use the same controllers and will probably work, but only the x16 R2 has been
-tried. Each part is optional: the app shows what it finds. After installing,
-`awcc probe` and `awcc status` say what was detected; please include their
-output when you report how another model behaves.
-
-Developed on GNOME/Wayland with PyQt5. Lock and idle detection uses GNOME's
-D-Bus services; on other desktops those two automatic rules do nothing.
+| ![Rear view with the light ring](docs/rear.png) | ![Thermal profiles, fans and fan curve](docs/performance.png) | ![Automatic lighting, scenes and firmware settings](docs/settings.png) |
 
 ## Install
 
-    ./install.sh          # 'awcc' command, app menu entry, start at login
-    sudo ./install.sh     # udev rules for device access (once)
-
+    sudo apt install git python3-pyqt5 p7zip-full
     git clone https://github.com/aswinkumar1999/Alienware-Command-Center-Linux.git
     cd Alienware-Command-Center-Linux
-    sudo apt install python3-pyqt5 p7zip-full
+    ./install.sh
+    sudo ./install.sh
 
-Run both install lines from the cloned folder. The app runs from that folder,
-so keep it (and run `./install.sh` again if you move it). For thermal and fan
-control your user must be in the `plugdev` group (`sudo usermod -aG plugdev
-$USER`, then log in again). On GNOME the tray icon needs the AppIndicator
-extension (enabled by default on Ubuntu).
+The first `install.sh` adds the `awcc` command, the app menu entry and start
+at login. The second gives your user access to the lights and fans. Keep the
+folder: the app runs from it.
 
-To remove: `./uninstall.sh`, then `sudo ./uninstall.sh` for the udev rules.
+Then open **Alienware Command Center** from the app menu, or run `awcc`.
 
-## Model data (per-key lighting, chassis parts, Dell's effects)
+### One more step for per-key colours and the full laptop model
 
-Which LED sits under which key, how the chassis lights are grouped, and the
-recipes for effects such as Scanner or Rainbow Wave differ per model. Dell
-ships that as data inside the Windows installer, so it is read from your own
-copy rather than bundled here:
+Which light sits under which key differs per model. Dell ships that inside its
+Windows installer, so the app reads it from your own copy:
 
-    awcc import-windows ~/Downloads/Alienware-Command-Center-...-Full-Installer-....EXE
+1. Download "Alienware Command Center Full Installer" for your laptop from
+   Dell's support site.
+2. Run `awcc import-windows ~/Downloads/Alienware-Command-Center-*.EXE`
+   (or use Settings > Import from Windows installer).
 
-(or Settings > Import from Windows installer). Needs `7z`. The result is kept
-in `~/.config/awcc/devices`. Without it you still get whole-keyboard colours
-and basic chassis effects.
+Without it you still get whole-keyboard colours, basic chassis effects and a
+simpler laptop drawing. The [guide](docs/GUIDE.md) has the details.
 
-If Windows with AWCC is installed on another drive, mount it and import the
-laptop renders and key outlines that the Windows app shows:
+## Will it work on my laptop?
 
-    awcc import-windows /run/media/$USER/OS
+Run:
 
-Without them the app draws its own simplified laptop.
+    lsusb | grep -E "187c:055|0d62:"
 
-## Use
+If that prints a line, the lights should work. Thermal profiles and fans need
+the kernel's `alienware-wmi` driver (roughly Linux 6.15 or newer). Only the
+x16 R2 has been tested; other recent m16, m18, x14 and x16 models use the same
+parts. If you try one, please open an issue with the output of `awcc probe`
+and `awcc status`, whether it worked or not.
 
-`awcc` opens the window; closing it keeps the tray icon running.
+## Commands
 
-    awcc color ff2bd6     awcc brightness 40     awcc off / on
-    awcc profile performance      awcc status      awcc probe
-    awcc import-windows <installer.exe>
-
-Settings live in `~/.config/awcc/config.json` and are re-applied at login and
-after resume. Nothing is written to the light controller's flash.
-
-## Automatic behaviour
-
-- **Lights** (Settings): off while the screen is locked or the laptop sleeps (on by
-  default), off after a chosen idle time, and dimmed or off on battery. They come
-  back on their own, and are re-applied after resume.
-- **Fan curve** (Performance): off by default. When on, the boost of all fans
-  follows the hottest sensor along a curve you drag; it holds a higher boost until
-  the temperature has dropped 4 °C, goes to full at 92 °C, and hands the fans back
-  when switched off or when the app quits. It only runs while the app is running.
-
-## Scenes, shortcuts and games
-
-A scene stores the lighting and the thermal profile under a name (Settings →
-Scenes, or the tray menu). From a terminal or a keyboard shortcut:
-
-    awcc scenes           # list saved scenes
-    awcc scene Gaming     # load a scene
-    awcc toggle           # lights on/off
-    awcc dim              # 100% → 60% → 30% → 100%
-    awcc theme-next       # next colour theme
-
-Bind these under GNOME Settings → Keyboard → Custom Shortcuts. To switch when a
-game starts and ends, add to `~/.config/gamemode.ini`:
-
-    [custom]
-    start=awcc scene Gaming
-    end=awcc scene Desktop
-
-## Firmware settings
-
-Settings → Firmware settings changes BIOS options through the kernel's
-dell-wmi-sysman driver: battery charging mode or a charge limit (stop at
-60/70/80/90%), the keyboard light timeout on AC and on battery, and whether the
-touchpad light stays on. Each change asks for the administrator password.
-
-## How it works
-
-| Part | Device | Access |
-| --- | --- | --- |
-| Chassis lights | AW-ELC `187c:0550/0551` | hidraw, 33-byte reports |
-| Keyboard | Darfon `0d62:*` per-key RGB | hidraw, feature report `0xCC` |
-| Thermal, fans, sensors | kernel `alienware-wmi` | sysfs |
-
-The udev rules give the logged-in user access to those two hidraw nodes.
-That includes the internal keyboard's raw HID node, so programs running as
-you could read keystrokes from it.
-
-Protocol details, including what was measured on real hardware, are in
-[docs/HARDWARE.md](docs/HARDWARE.md).
+    awcc                      open the window
+    awcc color ff2bd6         one colour everywhere
+    awcc brightness 40        awcc on / off / toggle / dim
+    awcc profile performance  thermal profile
+    awcc scene Gaming         load a saved scene
+    awcc status               temperatures, fans, profile
+    awcc probe                which light controllers were found
 
 ## Troubleshooting
 
 - **"No light controller found"**: run `sudo ./install.sh`, then `awcc probe`.
-  If `lsusb` shows neither `187c:055x` nor `0d62:`, this model uses a
-  controller the app does not know.
-- **Thermal profile or fans greyed out**: the `alienware-wmi` driver is not
-  loaded (`ls /sys/class/hwmon/*/name | xargs grep -l alienware`), or you are
-  not in `plugdev` yet.
+- **Thermal profile or fans greyed out**: add yourself to the `plugdev` group
+  (`sudo usermod -aG plugdev $USER`) and log in again. If that does not help,
+  your kernel lacks the `alienware-wmi` driver.
 - **Touchpad light goes dark after a few seconds**: that is the BIOS default.
   Change it under Settings > Firmware settings.
-- **No per-key colours**: import the model data (above).
-- **No tray icon**: enable the AppIndicator extension; `awcc` still opens the
-  window.
+- **No tray icon on GNOME**: enable the AppIndicator extension. `awcc` still
+  opens the window.
 
-## Known limits
+To remove the app: `./uninstall.sh`, then `sudo ./uninstall.sh`.
 
-- The fan curve and the automatic lighting rules only run while the app runs.
-- GNOME's power-mode switch only knows Balanced and Performance; other
-  thermal profiles show there as Balanced.
-- Not implemented: G-Mode key, status lights (battery, caps lock),
-  audio- or screen-reactive effects, overclocking, graphics switching.
-- Lights off on lock, idle and sleep, dimming on battery, the charge limit and
-  the keyboard timeout settings are implemented but have had little testing on
-  real hardware.
+## More
+
+- [Guide](docs/GUIDE.md): automatic rules, scenes and game shortcuts, BIOS
+  settings, known limits.
+- [Hardware notes](docs/HARDWARE.md): the protocols, for people with other models.
 
 ## Credits
 
